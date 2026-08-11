@@ -1,29 +1,29 @@
-// Import Swiper React components
 import { Swiper, SwiperSlide } from "swiper/react";
-
-// Import Swiper styles
 import "swiper/css";
 import "swiper/css/scrollbar";
-import "swiper/css/navigation"; // 💡 Thêm style cho navigation (arrow)
-
-// import required modules
-import { Scrollbar, Navigation } from "swiper/modules"; // 💡 Thêm Navigation
+import "swiper/css/navigation";
+import "swiper/css/pagination";
+import { Scrollbar, Navigation, Pagination } from "swiper/modules";
 import CardProduct from "./CardProduct";
 
-const ScrollbarSlide = (props) => {
-    const slides = Array.from({ length: props.total }, (_, index) => (
-        <SwiperSlide key={index}>
-            <CardProduct />
+const ScrollbarSlide = ({ total, item, type, products = [] }) => {
+    const swiperProps = type
+        ? { pagination: { clickable: true } }
+        : { scrollbar: { draggable: true } };
+
+    // Use products array to generate slides, limited to 'total' if provided
+    const slides = products.slice(0, total).map((product) => (
+        <SwiperSlide key={product._id}>
+            <CardProduct product={product} />
         </SwiperSlide>
     ));
 
     return (
         <Swiper
-            slidesPerView={props.item}
-            spaceBetween={20}
-            scrollbar={{ draggable: true }}
+            slidesPerView={item}
+            {...swiperProps}
             navigation={true}
-            modules={[Scrollbar, Navigation]}
+            modules={[Scrollbar, Navigation, Pagination]}
             className="mySwiper"
         >
             {slides}

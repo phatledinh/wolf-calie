@@ -1,9 +1,8 @@
 import Carousel from "react-multi-carousel";
 import "react-multi-carousel/lib/styles.css";
-import slider_1 from "../assets/image/slider_1.webp";
-import slider_2 from "../assets/image/slider_2.webp";
+import { assets } from "../assets/image/assets";
 
-const Banner = () => {
+const Banner = ({ images }) => {
     const responsive = {
         desktop: {
             breakpoint: { max: 3000, min: 1024 },
@@ -41,12 +40,15 @@ const Banner = () => {
                 dotListClass="custom-dot-list-style"
                 itemClass="carousel-item-padding-40-px"
             >
-                <div>
-                    <img src={slider_1} alt="" />
-                </div>
-                <div>
-                    <img src={slider_2} alt="" />
-                </div>
+                {images.map((title) => (
+                    <div>
+                        <img
+                            src={assets[title]}
+                            alt=""
+                            className="max-w-full h-auto"
+                        />
+                    </div>
+                ))}
             </Carousel>
         </div>
     );

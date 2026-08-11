@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { X, ChevronDown } from "lucide-react";
-import TableSize from "./TableSize";
-import SizeCalculator from "./SizeCalculator";
+import TableSize from "../TableSize";
+import SizeCalculator from "../SizeCalculator";
 const SizeModel = ({ onClose }) => {
     const [selectedTitle, setSelectedTitle] = useState("Chung (Người lớn)");
     const [isOpen, setIsOpen] = useState(false);
     const [active, setActive] = useState(6);
     return (
-        <div className="fixed inset-0 mx-auto mt-[30px] z-50 max-w-[800px] max-h-[675px] bg-gray-100 rounded-2xl overflow-y-auto">
+        <div className="fixed inset-0 mx-auto  z-50 max-w-[800px] max-h-[675px] bg-gray-100 rounded-2xl overflow-y-auto">
             <div className="px-3 pt-5 pb-4 md:px-4 lg:px-3">
                 <div className="flex items-center justify-between text-gray-500">
                     <h3 className="text-[20px] font-medium text-black">

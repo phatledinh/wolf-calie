@@ -1,83 +1,221 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { Tooltip } from "react-tooltip";
 import "react-tooltip/dist/react-tooltip.css";
+import { Swiper, SwiperSlide } from "swiper/react";
+
+// Import Swiper styles
+import "swiper/css";
+import "swiper/css/pagination";
+// import required modules
+import { Pagination } from "swiper/modules";
+
+import { useMediaQuery } from "react-responsive";
+
 import { assets } from "../assets/image/assets";
 import { Check, Gift, Grid2x2, ShoppingCart } from "lucide-react";
-import { colors } from "../assets/color";
 import ScrollbarSlide from "../components/ScrollbarSlide";
-import SizeModel from "../components/SizeModel";
+import SizeModel from "../components/Modal/SizeModel";
+import AddToCartModal from "../components/Modal/AddToCartModal";
+import cartApi from "../services/cartApi";
+
+import { getProductBySlug, getRelatedProduct } from "../services/productApi";
+import { getImageUrl } from "../../utils/image";
 const DetailProduct = () => {
+    const { slug } = useParams();
+    const [product, setProduct] = useState({});
+    const [relatedProducts, setRelatedProducts] = useState([]);
+    const { name, brand, variants = [] } = product;
     const [selectedColor, setSelectedColor] = useState("");
     const [selectedSize, setSelectedSize] = useState("");
-    const [quantity, setQuantity] = useState(0);
+    const [selectedImage, setSelectedImage] = useState("");
+    const [quantity, setQuantity] = useState(1);
     const [active, setActive] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
+    const [isAddToCartModalOpen, setIsAddToCartModalOpen] = useState(false);
+    const isLargeScreen = useMediaQuery({ minWidth: 1024 });
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const data = await getProductBySlug(slug);
+                setProduct(data);
+
+                if (data.variants?.length > 0) {
+                    const firstVariant = data.variants[0];
+                    if (firstVariant.colorId) {
+                        setSelectedColor(firstVariant.colorId.name);
+                    }
+                    if (firstVariant.sizeId) {
+                        setSelectedSize(firstVariant.sizeId.name);
+                    } else if (firstVariant.sizes?.length > 0) {
+                        setSelectedSize(firstVariant.sizes[0].name);
+                    }
+                }
+
+                if (data.categoryId) {
+                    console.log("data.categoryId ", data.categoryId);
+                    const relatedData = await getRelatedProduct(
+                        data.categoryId
+                    );
+                    console.log("relatedData ", relatedData);
+                    const relatedArray = relatedData.result || relatedData.data || (Array.isArray(relatedData) ? relatedData : []);
+                    const filteredRelated = relatedArray.filter(
+                        (item) => (item._id || item.id) !== (data._id || data.id)
+                    );
+                    console.log("filteredRelated ", filteredRelated);
+                    setRelatedProducts(filteredRelated);
+                }
+            } catch (error) {
+                console.error("Error fetching product:", error);
+            }
+        };
+        fetchData();
+    }, [slug]);
+
+    const formatPrice = (value) =>
+        new Intl.NumberFormat("vi-VN", {
+            style: "currency",
+            currency: "VND",
+        }).format(value);
+
+    const handleQuantityChange = (e) => {
+        const value = e.target.value;
+        if (
+            value === "" ||
+            (/^\d+$/.test(value) &&
+                parseInt(value) >= 1 &&
+                parseInt(value) <= 10)
+        ) {
+            setQuantity(value === "" ? 1 : parseInt(value));
+        }
+    };
+
+    const selectedVariant = variants.find(
+        (variant) => variant.colorId && variant.colorId.name === selectedColor
+    );
+    const images = selectedVariant?.images || [];
+
+    const uniqueColorVariants = Object.values(
+        (variants || []).reduce((acc, v) => {
+            if (v.colorId) {
+                if (!acc[v.colorId.name] || (v.images?.length > 0 && (!acc[v.colorId.name].images || acc[v.colorId.name].images.length === 0))) {
+                    acc[v.colorId.name] = v;
+                }
+            }
+            return acc;
+        }, {})
+    );
+
+    const availableSizes = variants
+        .filter((variant) => variant.colorId && variant.colorId.name === selectedColor && variant.sizeId)
+        .map((variant) => variant.sizeId);
+    
+    // Fallback for old nested structure
+    const oldSizes = selectedVariant?.sizes || [];
+    
+    const uniqueSizes = availableSizes.length > 0 
+        ? Array.from(new Map(availableSizes.map(item => [item._id || item.id, item])).values())
+        : oldSizes;
+
+    const activeVariant = variants.find(
+        (v) => v.colorId?.name === selectedColor && (v.sizeId?.name === selectedSize || v.sizes?.find(s => s.name === selectedSize))
+    ) || selectedVariant || variants[0] || {};
+
+    const displayPrice = activeVariant.price || product.price || 0;
+    const displaySalePrice = activeVariant.salePrice || activeVariant.sale_price || product.sale_price || product.salePrice;
+
+    const handleAddToCart = async () => {
+        if (!selectedColor || !selectedSize) {
+            alert("Vui lòng chọn màu sắc và kích thước");
+            return;
+        }
+        if (quantity < 1) {
+            alert("Vui lòng chọn số lượng ít nhất là 1");
+            return;
+        }
+
+        const variant = variants.find(
+            (v) => v.colorId?.name === selectedColor && (v.sizeId?.name === selectedSize || v.sizes?.find(s => s.name === selectedSize))
+        );
+
+        if (!variant) {
+            alert("Sản phẩm với phân loại này không tồn tại.");
+            return;
+        }
+
+        try {
+            await cartApi.addToCart({
+                variantId: variant._id || variant.id,
+                quantity: quantity
+            });
+            setIsAddToCartModalOpen(true);
+        } catch (error) {
+            console.error("Lỗi khi thêm vào giỏ hàng:", error);
+            const errorMessage = error.message || error.response?.data?.message || "Có lỗi xảy ra khi thêm vào giỏ hàng";
+            alert(errorMessage);
+        }
+    };
+
     return (
         <div>
+            <Tooltip id="color-tooltip" />
+            <Tooltip id="size-tooltip" />
             <div className="container">
                 <div className="bg-gray-300 w-full h-[1px]"></div>
-                <ul className="py-[10px] px-[16px] flex items-center px-6 py-5 md:px-16 lg:px-36">
+                <ul className="py-[10px] px-[16px] items-center md:px-16 lg:px-36">
                     <li className="inline text-[18px] text-green-600 after:p-[8px] after:content-['/\00a0'] after:text-gray-500">
                         <Link to="/">Trang chủ</Link>
                     </li>
                     <li className="inline text-[18px] text-green-600 after:p-[8px] after:content-['/\00a0'] after:text-gray-500">
                         <Link to="/">Wolf Calie Infinite</Link>
                     </li>
-                    <li className="inline text-[18px]">
-                        <Link to="/">
-                            Áo Phông Nữ Slimfit Thun Rib Coton Mềm
-                        </Link>
-                    </li>
+                    <li className="inline text-[18px]">{name}</li>
                 </ul>
                 <div className="bg-gray-300 w-full h-[1px]"></div>
             </div>
             <div className="px-6 py-5 md:px-16 lg:px-36">
-                <div className="grid grid-cols-12">
-                    <div className="col-span-6">
-                        <div className="grid grid-cols-12 gap-1">
-                            <div className="col-span-6">
-                                <img
-                                    src={assets.product}
-                                    alt="Product Detail"
-                                    className="w-full h-auto rounded-2xl"
-                                />
-                            </div>
-                            <div className="col-span-6">
-                                <img
-                                    src={assets.product}
-                                    alt="Product Detail"
-                                    className="w-full h-auto rounded-2xl"
-                                />
-                            </div>
-                            <div className="col-span-6">
-                                <img
-                                    src={assets.product}
-                                    alt="Product Detail"
-                                    className="w-full h-auto rounded-2xl"
-                                />
-                            </div>
-                            <div className="col-span-6">
-                                <img
-                                    src={assets.product}
-                                    alt="Product Detail"
-                                    className="w-full h-auto rounded-2xl"
-                                />
-                            </div>
-                        </div>
+                <div className="grid grid-cols-12 gap-2">
+                    <div className="col-span-1 order-1 max-lg:col-span-12 max-lg:order-2">
+                        <Swiper
+                            slidesPerView={5}
+                            spaceBetween={10}
+                            pagination={{ clickable: true }}
+                            direction={
+                                isLargeScreen ? "vertical" : "horizontal"
+                            }
+                            className="mySwiper h-[700px] max-xl:h-[400px] max-lg:h-[150px] max-md:h-[100px]"
+                        >
+                            {images.map((image, index) => (
+                                <SwiperSlide key={index}>
+                                    <img
+                                        src={getImageUrl(image)}
+                                        alt="Product Detail"
+                                        className="rounded-[10px]"
+                                        onClick={() => setSelectedImage(image)}
+                                    />
+                                </SwiperSlide>
+                            ))}
+                        </Swiper>
                     </div>
-                    <div className="col-span-6 ml-10">
+                    <div className="col-span-5 order-2 max-lg:col-span-12 max-lg:order-1">
+                        <img
+                            src={getImageUrl(selectedImage || images[0])}
+                            alt="Product Detail"
+                            className="w-full h-auto rounded-2xl"
+                        />
+                    </div>
+                    <div className="col-span-6 order-3 max-lg:col-span-12 min-lg:ml-10">
                         <h1 className="text-[30px] font-medium mb-1 text-gray-700">
-                            Áo Phông Nữ Slimfit Thun Rib Coton Mềm
+                            {name}
                         </h1>
                         <span>
-                            Mã:
+                            Mã:{" "}
                             <i className="text-gray-400 ml-2">Đang cập nhật</i>
                         </span>
                         <div>
                             <span>Thương hiệu:</span>
                             <span className="text-[#15B098] ml-2 hover:text-red-600">
-                                Wolf Calie
+                                {brand}
                             </span>
                         </div>
                         <div>
@@ -88,19 +226,27 @@ const DetailProduct = () => {
                         </div>
                         <div className="mt-4">
                             <span className="text-[30px] font-medium text-red-700">
-                                199.000₫
+                                {formatPrice(displayPrice)}
                             </span>
-                            <span className="text-[16px] text-gray-400 line-through ml-3">
-                                299.000₫
-                            </span>
+                            {displaySalePrice && (
+                                <span className="text-[16px] text-gray-400 line-through ml-3">
+                                    {formatPrice(displaySalePrice)}
+                                </span>
+                            )}
                         </div>
-                        <div>
-                            <span className="text-gray-400">Tiết kiệm:</span>
-                            <span className="text-[#15B098] ml-1">50.000₫</span>
-                            <span className="text-gray-400 ml-1">
-                                so với giá thị trường
-                            </span>
-                        </div>
+                        {displaySalePrice && (
+                            <div>
+                                <span className="text-gray-400">
+                                    Tiết kiệm:
+                                </span>
+                                <span className="text-[#15B098] ml-1">
+                                    {formatPrice(displayPrice - displaySalePrice)}
+                                </span>
+                                <span className="text-gray-400 ml-1">
+                                    so với giá thị trường
+                                </span>
+                            </div>
+                        )}
                         <div className="relative">
                             <div className="bg-[#FFEAED] border border-red-500 rounded-2xl px-4 py-2 mt-8">
                                 <ul>
@@ -144,40 +290,23 @@ const DetailProduct = () => {
                                 </span>
                             </div>
                             <div className="mt-2">
-                                {[
-                                    "Trắng",
-                                    "Than chì",
-                                    "Đen",
-                                    "Cam",
-                                    "Xám",
-                                    "Đỏ",
-                                    "Oliu",
-                                ].map((color, index) => (
-                                    <>
-                                        <button
-                                            key={index}
-                                            data-tooltip-id="color-tooltip"
-                                            data-tooltip-content={`${color}`}
-                                            onClick={() =>
-                                                setSelectedColor(color)
-                                            }
-                                            className={`w-[60px] h-[40px] border-2 ${
-                                                selectedColor === color
-                                                    ? "border-red-700"
-                                                    : "border-gary-300"
-                                            } mr-2`}
-                                            style={{
-                                                backgroundColor: colors[color],
-                                            }}
-                                        />
-                                        <Tooltip
-                                            id="color-tooltip"
-                                            style={{
-                                                backgroundColor: "#00A98F",
-                                                color: "#fff",
-                                            }}
-                                        />
-                                    </>
+                                {uniqueColorVariants.map((item) => (
+                                    <button
+                                        key={item.colorId._id || item.colorId.id}
+                                        data-tooltip-id="color-tooltip"
+                                        data-tooltip-content={item.colorId.name}
+                                        onClick={() =>
+                                            setSelectedColor(item.colorId.name)
+                                        }
+                                        className={`w-[60px] h-[40px] border-2 ${
+                                            selectedColor === item.colorId.name
+                                                ? "border-red-700"
+                                                : "border-gray-300"
+                                        } mr-2`}
+                                        style={{
+                                            backgroundColor: item.colorId.hex,
+                                        }}
+                                    />
                                 ))}
                             </div>
                             <div className="mt-3 flex items-center justify-between">
@@ -195,31 +324,22 @@ const DetailProduct = () => {
                                 </div>
                             </div>
                             <div className="mt-2">
-                                {["S", "M", "L", "XL"].map((size, index) => (
-                                    <>
-                                        <button
-                                            data-tooltip-id="size-tooltip"
-                                            data-tooltip-content={`${size}`}
-                                            key={index}
-                                            onClick={() =>
-                                                setSelectedSize(size)
-                                            }
-                                            className={`w-[60px] h-[40px] border-2 ${
-                                                selectedSize === size
-                                                    ? "border-red-700 bg-white"
-                                                    : "border-gary-300 bg-gray-100"
-                                            } mr-2`}
-                                        >
-                                            {size}
-                                        </button>
-                                        <Tooltip
-                                            id="size-tooltip"
-                                            style={{
-                                                backgroundColor: "#00A98F",
-                                                color: "#fff",
-                                            }}
-                                        />
-                                    </>
+                                {uniqueSizes.map((size) => (
+                                    <button
+                                        key={size._id || size.id}
+                                        data-tooltip-id="size-tooltip"
+                                        data-tooltip-content={size.name}
+                                        onClick={() =>
+                                            setSelectedSize(size.name)
+                                        }
+                                        className={`w-[60px] h-[40px] border-2 ${
+                                            selectedSize === size.name
+                                                ? "border-red-700"
+                                                : "border-gray-300"
+                                        } mr-2 text-center`}
+                                    >
+                                        {size.name}
+                                    </button>
                                 ))}
                             </div>
                         </div>
@@ -228,7 +348,7 @@ const DetailProduct = () => {
                             <button
                                 className="rounded-l-2xl bg-blue-200 text-[#00A98F] px-4 py-2 text-center ml-3"
                                 onClick={() =>
-                                    setQuantity(quantity > 0 ? quantity - 1 : 0)
+                                    setQuantity(quantity > 1 ? quantity - 1 : 1)
                                 }
                             >
                                 -
@@ -237,7 +357,7 @@ const DetailProduct = () => {
                                 type="text"
                                 className="bg-[#F8FAFC] w-[80px] h-[40px] text-center ml-1"
                                 value={quantity}
-                                onChange={(e) => setQuantity(e.target.value)}
+                                onChange={handleQuantityChange}
                             />
                             <button
                                 className="rounded-r-2xl bg-blue-200 text-[#00A98F] px-4 py-2 text-center"
@@ -250,7 +370,7 @@ const DetailProduct = () => {
                                 +
                             </button>
                         </div>
-                        <div className="mt-4 flex justify-between items-stretch">
+                        <div className="mt-4 flex flex-row max-md:flex-col gap-2 justify-between items-stretch">
                             <button className="bg-[#00A98F] text-white rounded-2xl px-10 py-2 flex flex-col items-center justify-center">
                                 <span className="font-medium text-[20px]">
                                     Mua ngay
@@ -259,8 +379,10 @@ const DetailProduct = () => {
                                     (Giao tận nơi hoặc nhận tại cửa hàng)
                                 </span>
                             </button>
-
-                            <button className="bg-red-600 text-white rounded-2xl px-6 flex items-center justify-center gap-2">
+                            <button 
+                                onClick={handleAddToCart}
+                                className="bg-red-600 text-white rounded-2xl px-6 flex items-center justify-center gap-2 max-md: py-4"
+                            >
                                 <ShoppingCart />
                                 <span className="font-medium text-[18px]">
                                     Thêm vào giỏ
@@ -269,61 +391,51 @@ const DetailProduct = () => {
                         </div>
                     </div>
                 </div>
-                <h4 className="font-medium text-2xl mt-8">
-                    WOLF CALIE cam kết
-                </h4>
-                <div className="grid grid-cols-12 gap-2 mt-3">
-                    <div className="col-span-3">
-                        <div className="flex items-center rounded-2xl border-1 border-gray-400 p-2">
-                            <img
-                                src={assets.commit_1}
-                                alt=""
-                                className="max-w-[64px] max-h-[64px] w-full h-auto bg-gray-100 rounded-2xl"
-                            />
-                            <span className="text-[16px] ml-2">
-                                Cam kết sản phẩm đúng mô tả, chất liệu cao cấp.
-                            </span>
-                        </div>
-                    </div>
-                    <div className="col-span-3">
-                        <div className="flex items-center rounded-2xl border-1 border-gray-400 p-2">
-                            <img
-                                src={assets.commit_2}
-                                alt=""
-                                className="max-w-[64px] max-h-[64px] w-full h-auto bg-gray-100 rounded-2xl"
-                            />
-                            <span className="text-[16px] ml-2">
-                                Giao trong 3-5 ngày và freeship đơn từ 498k
-                            </span>
-                        </div>
-                    </div>
-                    <div className="col-span-3">
-                        <div className="flex items-center rounded-2xl border-1 border-gray-400 p-2">
-                            <img
-                                src={assets.commit_3}
-                                alt=""
-                                className="max-w-[64px] max-h-[64px] w-full h-auto bg-gray-100 rounded-2xl"
-                            />
-                            <span className="text-[16px] ml-2">
-                                Hỗ trợ đổi trả trong 7 ngày nếu sản phẩm lỗi.
-                            </span>
-                        </div>
-                    </div>
-                    <div className="col-span-3">
-                        <div className="flex items-center rounded-2xl border-1 border-gray-400 p-2">
-                            <img
-                                src={assets.commit_4}
-                                alt=""
-                                className="max-w-[64px] max-h-[64px] w-full h-auto bg-gray-100 rounded-2xl"
-                            />
-                            <span className="text-[16px] ml-2">
-                                Đội ngũ tư vấn tận tâm, giải đáp nhanh chóng
-                            </span>
-                        </div>
-                    </div>
-                </div>
             </div>
             <div className="px-6 py-5 md:px-16 lg:px-36">
+                <h4 className="font-medium text-2xl">WOLF CALIE cam kết</h4>
+                <div className="grid grid-cols-4 max-md:grid-cols-2 gap-2 mt-3">
+                    <div className="flex items-center rounded-2xl border-1 border-gray-400 p-2">
+                        <img
+                            src={assets.commit_1}
+                            alt=""
+                            className="w-[64px] h-[64px] max-md:w-[50px] max-md:h-[50px] bg-gray-100 rounded-2xl"
+                        />
+                        <span className="text-[16px] max-md:text-[12px] max-lg:text-[14px] ml-2">
+                            Cam kết sản phẩm đúng mô tả, chất liệu cao cấp.
+                        </span>
+                    </div>
+                    <div className="flex items-center rounded-2xl border-1 border-gray-400 p-2">
+                        <img
+                            src={assets.commit_2}
+                            alt=""
+                            className="w-[64px] h-[64px] max-md:w-[50px] max-md:h-[50px] bg-gray-100 rounded-2xl"
+                        />
+                        <span className="text-[16px] max-md:text-[12px] max-lg:text-[14px] ml-2">
+                            Giao trong 3-5 ngày và freeship đơn từ 498k
+                        </span>
+                    </div>
+                    <div className="flex items-center rounded-2xl border-1 border-gray-400 p-2">
+                        <img
+                            src={assets.commit_3}
+                            alt=""
+                            className="w-[64px] h-[64px] max-md:w-[50px] max-md:h-[50px] bg-gray-100 rounded-2xl"
+                        />
+                        <span className="text-[16px] max-md:text-[12px] max-lg:text-[14px] ml-2">
+                            Hỗ trợ đổi trả trong 7 ngày nếu sản phẩm lỗi.
+                        </span>
+                    </div>
+                    <div className="flex items-center rounded-2xl border-1 border-gray-400 p-2">
+                        <img
+                            src={assets.commit_4}
+                            alt=""
+                            className="w-[64px] h-[64px] max-md:w-[50px] max-md:h-[50px] bg-gray-100 rounded-2xl"
+                        />
+                        <span className="text-[16px] max-md:text-[12px] max-lg:text-[14px] ml-2">
+                            Đội ngũ tư vấn tận tâm, giải đáp nhanh chóng
+                        </span>
+                    </div>
+                </div>
                 <div className="w-full border-b-1 flex items-center justify-center border-gray-300">
                     {[
                         "Thông tin sản phẩm",
@@ -333,7 +445,7 @@ const DetailProduct = () => {
                         <button
                             key={index}
                             onClick={() => setActive(index)}
-                            className={`px-6 py-3 text-[18px] font-medium ${
+                            className={`px-6 py-3 text-[18px] max-md:text-[14px] font-medium ${
                                 active === index
                                     ? "border-b-4 border-[#00A98F] text-[#00A98F]"
                                     : "text-gray-500"
@@ -346,12 +458,8 @@ const DetailProduct = () => {
                 <div className="mt-6">
                     {active === 0 && (
                         <span className="text-[16px] text-gray-600">
-                            Áo thun tôn dáng dành riêng cho nàng. Thiết kế cổ
-                            tròn, dáng ôm tôn lên đường cong cơ thể giúp nàng
-                            trông thon gọn và năng động hơn. Sản phẩm cho cảm
-                            giác mặc siêu mềm mại, siêu co giãn, xứng đáng là
-                            một item không thể thiếu trong tủ đồ hàng ngày cho
-                            các chị em.
+                            {product.description?.[0] ||
+                                "No description available."}
                         </span>
                     )}
                     {active === 1 && (
@@ -420,9 +528,19 @@ const DetailProduct = () => {
             </div>
             <div className="px-6 py-5 md:px-16 lg:px-36 mb-6">
                 <h3 className="text-3xl font-medium">Cùng danh mục</h3>
-                <ScrollbarSlide item={5} total={6} />
+                <ScrollbarSlide
+                    item={isLargeScreen ? 5 : 2}
+                    total={6}
+                    type={false}
+                    products={relatedProducts}
+                />
             </div>
             {isOpen && <SizeModel onClose={() => setIsOpen(false)} />}
+            <AddToCartModal 
+                isOpen={isAddToCartModalOpen} 
+                onClose={() => setIsAddToCartModalOpen(false)} 
+                relatedProducts={relatedProducts} 
+            />
         </div>
     );
 };

@@ -1,28 +1,35 @@
 import React, { useState } from "react";
-import { assets } from "../assets/image/assets";
 import { ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
+import { getImageUrl } from "../../utils/image";
 
 const DropdownMenu = (props) => {
     const [isOpen, setIsOpen] = useState(false);
-    const { icon, title, list_item } = props;
+    const { child, list_item, onClose } = props;
     return (
         <div className="pb-2">
             <div className="flex items-center justify-between mt-2">
-                <a href="#!" className="flex items-center space-x-2">
+                <Link
+                    to={`/category/${child.slug}`}
+                    onClick={onClose}
+                    className="flex items-center space-x-2"
+                >
                     <img
-                        src={assets[icon]}
+                        src={getImageUrl(child.imageUrl || child.image)}
                         alt=""
                         className="max-w-[40px] max-h-[40px] rounded-full"
                     />
                     <span className="text-[16px] hover:text-red-500">
-                        {title}
+                        {child.name}
                     </span>
-                </a>
+                </Link>
                 <ChevronDown
                     onClick={() => setIsOpen(!isOpen)}
                     className={`cursor-pointer ${
                         isOpen ? "rotate-180" : ""
-                    } transition-transform duration-200 ease-linear`}
+                    } mr-2 transition-transform duration-200 ease-linear ${
+                        list_item.length === 0 ? "hidden" : "block"
+                    }`}
                 />
             </div>
             <div
@@ -30,26 +37,17 @@ const DropdownMenu = (props) => {
                     isOpen ? "block" : "hidden"
                 }`}
             >
-                <a href="#!">
-                    <span className="text-[16px] hover:text-red-500">
-                        {list_item[0]}
-                    </span>
-                </a>
-                <a href="#!">
-                    <span className="text-[16px] hover:text-red-500">
-                        {list_item[1]}
-                    </span>
-                </a>
-                <a href="#!">
-                    <span className="text-[16px] hover:text-red-500">
-                        {list_item[2]}
-                    </span>
-                </a>
-                <a href="#!">
-                    <span className="text-[16px] hover:text-red-500">
-                        {list_item[3]}
-                    </span>
-                </a>
+                {list_item.map((item, index) => (
+                    <Link
+                        to={`category/${item.slug}`}
+                        key={index}
+                        onClick={onClose}
+                    >
+                        <span className="text-[16px] hover:text-red-500">
+                            {item.name}
+                        </span>
+                    </Link>
+                ))}
             </div>
         </div>
     );

@@ -3,6 +3,7 @@ import banner_1 from "./banner-1.webp";
 import banner_2 from "./banner-2.webp";
 import banner_3 from "./banner-3.webp";
 import banner_4 from "./banner-4.webp";
+import banner_4_mb from "./banner-4-mb.webp";
 import banner_5 from "./banner-5.webp";
 import banner_6 from "./banner-6.webp";
 import logo from "./logo-light.webp";
@@ -37,17 +38,25 @@ import tiktok from "./social_tiktok_img.svg";
 import zalo from "./zalo-buy-qrcode.webp";
 import product from "./product1.webp";
 import menu_collection_1 from "./menu-collection-img-1.webp";
+import menu_collection_2 from "./menu-collection-img-2.webp";
+import menu_collection_3 from "./menu-collection-img-3.webp";
+import menu_collection_4 from "./menu-collection-img-4.webp";
 import menu_icon_1 from "./menu-icon-1.webp";
 import commit_1 from "./commit_img_1.svg";
 import commit_2 from "./commit_img_2.svg";
 import commit_3 from "./commit_img_3.svg";
 import commit_4 from "./commit_img_4.svg";
+import slide_1 from "./slider_1.webp";
+import slide_1_mb from "./slider_mb_1.webp";
+import slide_2 from "./slider_2.webp";
+import slide_2_mb from "./slider_mb_2.webp";
 export const assets = {
     FlashSale,
     banner_1,
     banner_2,
     banner_3,
     banner_4,
+    banner_4_mb,
     banner_5,
     banner_6,
     logo,
@@ -82,9 +91,16 @@ export const assets = {
     zalo,
     product,
     menu_collection_1,
+    menu_collection_2,
+    menu_collection_3,
+    menu_collection_4,
     menu_icon_1,
     commit_1,
     commit_2,
     commit_3,
     commit_4,
+    slide_1,
+    slide_1_mb,
+    slide_2,
+    slide_2_mb,
 };
