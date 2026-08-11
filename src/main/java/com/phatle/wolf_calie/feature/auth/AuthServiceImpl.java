@@ -86,6 +86,10 @@ public class AuthServiceImpl implements AuthService {
             throw new DuplicateResourceException("Người dùng", "email", request.email());
         }
 
+        if (request.phone() != null && !request.phone().trim().isEmpty() && userRepository.existsByPhone(request.phone())) {
+            throw new DuplicateResourceException("Người dùng", "số điện thoại", request.phone());
+        }
+
         User user = new User();
         user.setName(request.name());
         user.setEmail(request.email());

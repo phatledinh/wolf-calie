@@ -15,8 +15,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
-
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 
 import com.phatle.wolf_calie.dto.ApiResponse;
 
@@ -41,6 +42,27 @@ public class GlobalExceptionHandler {
                                 .body(ApiResponse.unauthorized("Email hoặc mật khẩu không đúng"));
         }
 
+        @ExceptionHandler(AuthorizationDeniedException.class)
+        public ResponseEntity<ApiResponse<Object>> handleAuthorizationDenied(AuthorizationDeniedException ex) {
+                log.warn("AuthorizationDeniedException: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                                .body(ApiResponse.forbidden("Truy cập bị từ chối. Bạn không có quyền thực hiện hành động này."));
+        }
+
+        @ExceptionHandler(InsufficientStockException.class)
+        public ResponseEntity<ApiResponse<Object>> handleInsufficientStockException(InsufficientStockException ex) {
+                log.warn("InsufficientStockException: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                .body(ApiResponse.badRequest(ex.getMessage()));
+        }
+
+        @ExceptionHandler(EmptyCartException.class)
+        public ResponseEntity<ApiResponse<Object>> handleEmptyCartException(EmptyCartException ex) {
+                log.warn("EmptyCartException: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                .body(ApiResponse.badRequest(ex.getMessage()));
+        }
+
         @ExceptionHandler(ResourceNotFoundException.class)
         public ResponseEntity<ApiResponse<Void>> handleResourceNotFound(ResourceNotFoundException ex) {
                 log.warn("ResourceNotFoundException: {}", ex.getMessage());
@@ -53,6 +75,13 @@ public class GlobalExceptionHandler {
                 log.warn("DuplicateResourceException: {}", ex.getMessage());
                 return ResponseEntity.status(HttpStatus.CONFLICT)
                                 .body(ApiResponse.conflict(ex.getMessage()));
+        }
+
+        @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+        public ResponseEntity<ApiResponse<Void>> handleOptimisticLocking(ObjectOptimisticLockingFailureException ex) {
+                log.warn("ObjectOptimisticLockingFailureException: {}", ex.getMessage());
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(ApiResponse.conflict("Dữ liệu đã được cập nhật bởi một người dùng khác. Vui lòng thử lại."));
         }
 
         // ========== SPRING MVC EXCEPTIONS ==========
@@ -118,6 +147,6 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ApiResponse<Void>> handleGeneral(Exception ex) {
                 log.error("Unexpected exception: {}", ex.getMessage(), ex);
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                                .body(ApiResponse.error("Đã xảy ra lỗi hệ thống, vui lòng thử lại sau"));
+                                .body(ApiResponse.error("Debug Error: " + ex.getClass().getName() + " - " + ex.getMessage()));
         }
 }

@@ -238,6 +238,7 @@ All Master Data entities MUST inherit from a common `BaseEntity`:
 |--------|------|-------------|-------------|
 | id | BIGINT | PK, AUTO_INCREMENT | |
 | user_id | BIGINT | FK → users(id), NOT NULL | |
+| idempotency_key | VARCHAR(255) | UNIQUE, NULLABLE | To prevent duplicate checkouts |
 | status | VARCHAR(50) | NOT NULL | PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED, RETURNED |
 | receiver_name | VARCHAR(100) | NOT NULL | Snapshot of delivery info |
 | receiver_phone| VARCHAR(20) | NOT NULL | Snapshot of delivery info |

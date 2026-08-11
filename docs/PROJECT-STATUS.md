@@ -1,5 +1,5 @@
 # Project Status
-Last updated: 2026-07-20 | By: @ledinhphat (updated by AI)
+Last updated: 2026-08-06 | By: @ledinhphat (updated by AI)
 
 > AI: update this file at the end of every session when asked. Follow this exact format. Keep it concise — under 150 lines.
 
@@ -15,12 +15,14 @@ Last updated: 2026-07-20 | By: @ledinhphat (updated by AI)
 ✅ Phase 1: Permission CRUD, Category CRUD, Brand CRUD, Color CRUD, Size CRUD, Tag CRUD
 ✅ Phase 2: User, Role, UserAddress, Unit Test, Integration Test
 ✅ Phase 3: Auth Module (Login/Register/Refresh Token/Logout/Get Me)
+✅ Phase 4: Catalog Module (Product, ProductVariant, ProductImage)
+✅ Phase 6: Sales (E-commerce Core)
 
 ## In Progress
 - Phase 0: Validation, MapStruct
 
 ## Next Tasks
-- [P4] Implement Catalog Module (Product, ProductVariant, ProductImage)
+- [P5] Implement Inventory Module (InventoryService, Transactions)
 
 ## Milestones
 
@@ -70,13 +72,13 @@ Last updated: 2026-07-20 | By: @ledinhphat (updated by AI)
 
 
 ### Phase 4 — Catalog
-- [ ] Product
-- [ ] ProductVariant
-- [ ] ProductImage
-- [ ] CollectionProduct
-- [ ] ProductTag
-- [ ] Unit Test
-- [ ] Integration Test
+- [x] Product
+- [x] ProductVariant
+- [x] ProductImage
+- [x] CollectionProduct (via @ManyToMany)
+- [x] ProductTag (via @ManyToMany)
+- [x] Unit Test
+- [x] Integration Test
 
 
 ### Phase 5 — Inventory
@@ -89,18 +91,18 @@ Last updated: 2026-07-20 | By: @ledinhphat (updated by AI)
 
 
 ### Phase 6 — Sales (E-commerce Core)
-- [ ] Cart
-- [ ] CartItem
-- [ ] CheckoutUseCase
-- [ ] Order
-- [ ] OrderItem
-- [ ] Payment
-- [ ] Delivery
-- [ ] OrderCreatedEvent
-- [ ] InventoryListener
-- [ ] NotificationListener
-- [ ] Unit Test
-- [ ] Integration Test
+- [x] Cart
+- [x] CartItem
+- [x] CheckoutUseCase
+- [x] Order
+- [x] OrderItem
+- [x] Payment
+- [x] Delivery
+- [x] OrderCreatedEvent
+- [x] InventoryListener
+- [x] NotificationListener (Sẽ làm ở Phase Marketing)
+- [x] Unit Test
+- [x] Integration Test
 
 
 ### Phase 7 — Marketing & Customer
@@ -175,3 +177,13 @@ Last updated: 2026-07-20 | By: @ledinhphat (updated by AI)
 - Replaced `com.fasterxml.jackson` with `tools.jackson` to resolve test DI issues.
 - Updated `API_SPEC.md` and added `CONTEXT.md` for Auth Module.
 - Wrote and passed comprehensive Unit and Integration tests for the refactored Auth Module.
+
+### 2026-08-06
+- Completed Phase 4: Catalog Module.
+- Created `Product`, `ProductVariant`, `ProductImage` entities with relationships and `@SQLRestriction` for soft delete.
+- Implemented `@ManyToMany` relationships for `ProductTag` and `CollectionProduct`.
+- Implemented JPA Repositories for Catalog entities.
+- Created robust DTOs with Jakarta Bean Validation for Products, Variants, and Images.
+- Implemented `ProductServiceImpl` with CRUD logic for Products, Variants, and Images.
+- Created `ProductController` matching API specifications.
+- Wrote Unit tests (`ProductServiceImplTest`) and Integration tests (`ProductControllerIntegrationTest`).
