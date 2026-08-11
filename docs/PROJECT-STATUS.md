@@ -82,12 +82,12 @@ Last updated: 2026-08-06 | By: @ledinhphat (updated by AI)
 
 
 ### Phase 5 — Inventory
-- [ ] InventoryService
-- [ ] InventoryTransaction
-- [ ] Stock Adjustment
-- [ ] Optimistic Lock
-- [ ] Unit Test
-- [ ] Integration Test
+- [x] InventoryService
+- [x] InventoryTransaction
+- [x] Stock Adjustment
+- [x] Optimistic Lock
+- [x] Unit Test
+- [x] Integration Test
 
 
 ### Phase 6 — Sales (E-commerce Core)
