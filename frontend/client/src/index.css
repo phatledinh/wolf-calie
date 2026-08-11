@@ -1,0 +1,16 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&display=swap");
+@import "tailwindcss";
+
+body {
+    font-family: "Montserrat", sans-serif;
+}
+.mySwiper .swiper-pagination {
+    position: relative !important;
+    margin-top: 10px !important;
+}
+.swiper-pagination-bullet-active {
+    background: brown;
+}
+.cl-internal-l2l775 {
+    display: none !important;
+}
